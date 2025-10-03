@@ -1,18 +1,57 @@
 "use client"
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react'
-import WalletConnectClient from '@walletconnect/client'
-import { Core } from '@walletconnect/core'
+import React, { createContext, useContext, ReactNode } from 'react'
+import { createAppKit } from '@reown/appkit/react'
+import { WagmiProvider } from 'wagmi'
+import { arbitrum, mainnet, polygon, base, optimism } from '@reown/appkit/networks'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { WagmiAdapter } from '@reown/appkit-adapter-wagmi'
+import { useAccount, useDisconnect, useConnect } from 'wagmi'
+
+// 1. Obtén tu projectId desde https://cloud.reown.com
+const projectId = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID || 'YOUR_PROJECT_ID'
+
+// 2. Crea una metadata para tu app
+const metadata = {
+  name: 'CryptoHub',
+  description: 'Decentralized Finance Platform',
+  url: 'https://cryptohub.com', // origin debe coincidir con tu dominio & subdomain
+  icons: ['https://avatars.githubusercontent.com/u/179229932']
+}
+
+// 3. Configura las redes que quieres soportar
+const networks = [mainnet, arbitrum, polygon, base, optimism]
+
+// 4. Crea Wagmi Adapter
+const wagmiAdapter = new WagmiAdapter({
+  networks,
+  projectId,
+  ssr: true
+})
+
+// 5. Crea el Query Client
+const queryClient = new QueryClient()
+
+// 6. Crea el modal de AppKit
+createAppKit({
+  adapters: [wagmiAdapter],
+  networks,
+  projectId,
+  metadata,
+  features: {
+    analytics: true, // Opcional - defaults to your Cloud configuration
+  }
+})
 
 interface WalletContextType {
   account: string | null
   chainId: number | null
   isConnected: boolean
   isConnecting: boolean
-  connector: WalletConnectClient | null
-  connect: () => Promise<void>
+  connect: () => void
   disconnect: () => Promise<void>
   error: string | null
+  openModal: () => void
 }
 
 const WalletContext = createContext<WalletContextType | undefined>(undefined)
@@ -21,142 +60,55 @@ interface WalletProviderProps {
   children: ReactNode
 }
 
-export function WalletProvider({ children }: WalletProviderProps) {
-  const [account, setAccount] = useState<string | null>(null)
-  const [chainId, setChainId] = useState<number | null>(null)
-  const [isConnected, setIsConnected] = useState(false)
-  const [isConnecting, setIsConnecting] = useState(false)
-  const [connector, setConnector] = useState<WalletConnectClient | null>(null)
-  const [error, setError] = useState<string | null>(null)
+// Componente interno que usa los hooks de wagmi
+function WalletProviderInner({ children }: WalletProviderProps) {
+  const { address, isConnected, chainId } = useAccount()
+  const { disconnect } = useDisconnect()
+  const { connectors, connect: wagmiConnect, isPending } = useConnect()
 
-  useEffect(() => {
-    // Inicializar WalletConnect al montar el componente
-    const initWalletConnect = async () => {
-      try {
-        const core = new Core({
-          projectId: process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID || 'demo-project-id',
-        })
-
-        const walletConnectClient = new WalletConnectClient({
-          bridge: 'https://bridge.walletconnect.org',
-          qrcodeModal: undefined,
-        })
-
-        setConnector(walletConnectClient)
-
-        // Verificar si ya existe una sesión activa
-        if (walletConnectClient.connected) {
-          setAccount(walletConnectClient.accounts[0])
-          setChainId(walletConnectClient.chainId)
-          setIsConnected(true)
-        }
-
-        // Suscribirse a eventos de conexión
-        walletConnectClient.on('connect', (error, payload) => {
-          if (error) {
-            setError(error.message)
-            setIsConnecting(false)
-            return
-          }
-
-          const { accounts, chainId: connectedChainId } = payload.params[0]
-          setAccount(accounts[0])
-          setChainId(connectedChainId)
-          setIsConnected(true)
-          setIsConnecting(false)
-          setError(null)
-        })
-
-        walletConnectClient.on('session_update', (error, payload) => {
-          if (error) {
-            setError(error.message)
-            return
-          }
-
-          const { accounts, chainId: updatedChainId } = payload.params[0]
-          setAccount(accounts[0])
-          setChainId(updatedChainId)
-        })
-
-        walletConnectClient.on('disconnect', (error) => {
-          if (error) {
-            setError(error.message)
-          }
-          setAccount(null)
-          setChainId(null)
-          setIsConnected(false)
-          setIsConnecting(false)
-        })
-      } catch (err) {
-        console.error('Error initializing WalletConnect:', err)
-        setError('Error al inicializar WalletConnect')
-      }
-    }
-
-    initWalletConnect()
-
-    return () => {
-      // Cleanup al desmontar
-      if (connector && connector.connected) {
-        connector.killSession().catch(console.error)
-      }
-    }
-  }, [])
-
-  const connect = async () => {
-    if (!connector) {
-      setError('WalletConnect no está inicializado')
-      return
-    }
-
-    try {
-      setIsConnecting(true)
-      setError(null)
-
-      // Si ya está conectado, no hacer nada
-      if (connector.connected) {
-        setIsConnecting(false)
-        return
-      }
-
-      // Crear nueva sesión
-      await connector.createSession()
-    } catch (err) {
-      console.error('Error connecting wallet:', err)
-      setError(err instanceof Error ? err.message : 'Error al conectar la wallet')
-      setIsConnecting(false)
+  const connect = () => {
+    // Abre el modal de AppKit
+    const modal = document.querySelector('w3m-button')
+    if (modal) {
+      ;(modal as HTMLElement).click()
     }
   }
 
-  const disconnect = async () => {
-    if (!connector) {
-      return
+  const openModal = () => {
+    // Abre el modal de AppKit
+    const modal = document.querySelector('w3m-button')
+    if (modal) {
+      ;(modal as HTMLElement).click()
     }
+  }
 
-    try {
-      setError(null)
-      await connector.killSession()
-      setAccount(null)
-      setChainId(null)
-      setIsConnected(false)
-    } catch (err) {
-      console.error('Error disconnecting wallet:', err)
-      setError(err instanceof Error ? err.message : 'Error al desconectar la wallet')
-    }
+  const handleDisconnect = async () => {
+    await disconnect()
   }
 
   const value: WalletContextType = {
-    account,
-    chainId,
+    account: address || null,
+    chainId: chainId || null,
     isConnected,
-    isConnecting,
-    connector,
+    isConnecting: isPending,
     connect,
-    disconnect,
-    error,
+    disconnect: handleDisconnect,
+    error: null,
+    openModal,
   }
 
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>
+}
+
+// Componente principal que envuelve con los providers necesarios
+export function WalletProvider({ children }: WalletProviderProps) {
+  return (
+    <WagmiProvider config={wagmiAdapter.wagmiConfig}>
+      <QueryClientProvider client={queryClient}>
+        <WalletProviderInner>{children}</WalletProviderInner>
+      </QueryClientProvider>
+    </WagmiProvider>
+  )
 }
 
 export function useWallet() {
@@ -165,4 +117,8 @@ export function useWallet() {
     throw new Error('useWallet debe ser usado dentro de un WalletProvider')
   }
   return context
+}
+
+export function AppKitButton() {
+  return <w3m-button />
 }

@@ -1,31 +1,42 @@
-# Integración de WalletConnect
+# Integración de WalletConnect v2 (Reown AppKit)
 
-## Configuración Completada
+## ✅ Configuración Completada
 
-Se han instalado y configurado las siguientes librerías para la conexión de wallets de crypto:
+Se ha migrado completamente a **Reown AppKit** (WalletConnect v2), solucionando los errores de WebSocket de la versión v1 deprecada.
 
-- `@reown/walletkit@1.1.2`
-- `@walletconnect/client@1.8.0`
-- `@walletconnect/core@2.17.0`
+### Librerías Instaladas
 
-## Archivos Creados/Modificados
+- ✅ `@reown/appkit@1.8.8` - SDK principal de Reown AppKit
+- ✅ `@reown/appkit-adapter-wagmi@1.8.8` - Adaptador para Wagmi
+- ✅ `wagmi@2.17.5` - Librería de React Hooks para Ethereum
+- ✅ `viem@2.37.12` - Cliente TypeScript para Ethereum
+- ✅ `@tanstack/react-query` - Gestión de estado asíncrono
 
-### Nuevos archivos:
-1. **`contexts/WalletContext.tsx`** - Contexto de React para manejar el estado de la wallet
-2. **`.env.local`** - Variables de entorno para el Project ID de WalletConnect
+## 📁 Archivos Creados/Modificados
 
-### Archivos modificados:
-1. **`components/header.tsx`** - Botón de "Connect Wallet" con funcionalidad completa
-2. **`app/layout.tsx`** - Configuración del WalletProvider y Toaster
+### Archivos Principales:
+1. **`contexts/WalletContext.tsx`** - Contexto de WalletConnect v2 con:
+   - Configuración de Reown AppKit
+   - Soporte para múltiples redes (Ethereum, Arbitrum, Polygon, Base, Optimism)
+   - Hooks de Wagmi para gestión de wallet
+   - UI nativa incluida
 
-## Configuración Necesaria
+2. **`components/header.tsx`** - Header con botón de conexión que incluye:
+   - Botón nativo `<w3m-button />` de AppKit
+   - Visualización de dirección conectada
+   - Funcionalidad de desconexión
 
-### 1. Obtener un Project ID de WalletConnect
+3. **`.env.local`** - Variables de entorno
+4. **`SOLUCION_WEBSOCKET_ERROR.md`** - Documentación del problema y solución
 
-Para usar WalletConnect en producción, necesitas obtener tu propio Project ID:
+## 🚀 Configuración Necesaria
 
-1. Ve a [WalletConnect Cloud](https://cloud.walletconnect.com/)
-2. Crea una cuenta o inicia sesión
+### 1. Obtener un Project ID de Reown
+
+Para usar WalletConnect v2, **DEBES** obtener tu propio Project ID:
+
+1. Ve a [Reown Cloud](https://cloud.reown.com/)
+2. Crea una cuenta gratuita
 3. Crea un nuevo proyecto
 4. Copia el Project ID generado
 5. Actualiza el archivo `.env.local`:
@@ -34,17 +45,25 @@ Para usar WalletConnect en producción, necesitas obtener tu propio Project ID:
 NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=tu-project-id-aqui
 ```
 
-## Funcionalidades Implementadas
+**⚠️ IMPORTANTE**: Sin un Project ID válido, la conexión no funcionará.
 
-### Componente Header
-El botón "Connect Wallet" ahora incluye:
+## 🎯 Funcionalidades Implementadas
 
-- ✅ Conexión a wallets crypto mediante WalletConnect
-- ✅ Muestra la dirección de la wallet conectada (formato abreviado)
-- ✅ Botón de desconexión cuando la wallet está conectada
-- ✅ Estados de carga durante la conexión
-- ✅ Notificaciones toast para éxito y errores
-- ✅ Manejo de errores
+### UI Moderna Incluida
+- ✅ Modal de conexión profesional y responsive
+- ✅ Lista de 300+ wallets automáticamente
+- ✅ QR code para wallets móviles
+- ✅ Selector de redes blockchain
+- ✅ Gestión de cuenta
+- ✅ Tema oscuro/claro automático
+
+### Gestión de Wallet
+- ✅ Conexión a wallets crypto mediante WalletConnect v2
+- ✅ Desconexión de wallet
+- ✅ Visualización de dirección conectada
+- ✅ Detección de red blockchain
+- ✅ Persistencia de sesión automática
+- ✅ Reconnexión automática
 
 ### Hook useWallet
 El hook personalizado proporciona:
